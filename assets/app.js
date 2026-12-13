@@ -38,7 +38,6 @@
   let cloudSyncTimer = 0;
   let cloudSyncInFlight = false;
   let activeAudioMeta = null;
-  let lastPlayedKind = "word";
 
   function defaultState() {
     return {
@@ -704,7 +703,6 @@
     ) {
       return true;
     }
-    lastPlayedKind = kind;
     activeAudioMeta = { entryId: entry.id, kind };
     updateAudioButtonState(activeAudioMeta);
     pronunciationAudio.pause();
@@ -1060,10 +1058,7 @@
                     </div>
                   </div>
                   <div class="example-box">
-                    <div class="detail-label-row">
-                      <div class="detail-label">教材例句</div>
-                      ${audioButtonMarkup(entry, "example", { className: "audio-button-small" })}
-                    </div>
+                    <div class="detail-label">教材例句</div>
                     <blockquote>${highlightExample(entry)}</blockquote>
                     <p class="example-translation">${escapeHTML(entry.translation)}</p>
                     <p class="example-source">${escapeHTML(entry.sourceLabel)} · 依据教材原文整理</p>
@@ -1088,7 +1083,7 @@
           <div><span>队列剩余</span><strong class="num">${Math.max(0, queueTotal - queueIndex)} 张</strong></div>
         </div>
         <div class="study-footnote">
-          <p>进入卡片自动读单词，展开后读例句；按 <kbd>3</kbd> 可重播最近一次发音。</p>
+          <p>进入卡片自动读单词；按 <kbd>3</kbd> 重播。教材例句只显示文字，不朗读。</p>
           <button class="text-link" data-action="exit-study">退出本轮</button>
         </div>
       </section>
@@ -1507,10 +1502,7 @@
             </div>
           </div>
           <div class="example-box">
-            <div class="detail-label-row">
-              <div class="detail-label">教材例句</div>
-              ${audioButtonMarkup(entry, "example", { className: "audio-button-small" })}
-            </div>
+            <div class="detail-label">教材例句</div>
             <blockquote>${highlightExample(entry)}</blockquote>
             <p class="example-translation">${escapeHTML(entry.translation)}</p>
             <p class="example-source">${escapeHTML(entry.sourceLabel)} · 依据教材原文整理</p>
@@ -1540,7 +1532,7 @@
             <div class="rule-rows">
               <div class="rule-row"><strong>词表</strong><span>三个课程单元 · AWL + Off-list</span></div>
               <div class="rule-row"><strong>排除</strong><span>HIGHLIGHTED 与 Innovation</span></div>
-              <div class="rule-row"><strong>发音</strong><span>单词与教材例句均为本地音频</span></div>
+              <div class="rule-row"><strong>发音</strong><span>仅单词播放本地音频，例句只显示文字</span></div>
               <div class="rule-row"><strong>保存</strong><span>仅在当前浏览器本地保存</span></div>
               <div class="rule-row"><strong>计划</strong><span>每日词数可在主页自由调整</span></div>
             </div>
@@ -1769,7 +1761,6 @@
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action === "reveal") {
       ui.revealed = true;
-      ui.autoplayAudio = "example";
       render();
       return;
     }
@@ -1873,14 +1864,13 @@
     if (event.key === "3") {
       event.preventDefault();
       const entry = activeEntry();
-      if (entry) playPronunciation(entry, lastPlayedKind, { explicit: true });
+      if (entry) playPronunciation(entry, "word", { explicit: true });
       return;
     }
     if (event.target.matches("button, a")) return;
     if (event.code === "Space" && !ui.revealed) {
       event.preventDefault();
       ui.revealed = true;
-      ui.autoplayAudio = "example";
       render();
     } else if (ui.revealed && event.key === "1") {
       event.preventDefault();
