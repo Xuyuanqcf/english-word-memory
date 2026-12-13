@@ -1,8 +1,11 @@
 // 由 工具/生成发音.py 自动生成，请勿手工编辑。
 globalThis.WORD_AUDIO = {
-  "version": 2,
+  "version": 3,
   "voice": "af_heart",
-  "speed": 0.95,
+  "exampleSpeed": 0.95,
+  "wordSpeed": 0.82,
+  "wordHeadPaddingMs": 180,
+  "wordTailPaddingMs": 350,
   "wordTextStyle": "title-case-period",
   "words": {
     "alternative": "./audio/words/alternative.m4a",
