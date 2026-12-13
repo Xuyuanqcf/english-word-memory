@@ -1,9 +1,12 @@
 // 由 工具/生成发音.py 自动生成，请勿手工编辑。
 globalThis.WORD_AUDIO = {
-  "version": 3,
+  "version": 8,
   "voice": "af_heart",
   "exampleSpeed": 0.95,
-  "wordSpeed": 0.82,
+  "wordSpeed": 0.9,
+  "wordEngine": "piper",
+  "wordModel": "piper:en_US-lessac-medium",
+  "wordVoice": "Lessac",
   "wordHeadPaddingMs": 180,
   "wordTailPaddingMs": 350,
   "wordTextStyle": "title-case-period",
