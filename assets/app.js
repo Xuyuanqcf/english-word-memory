@@ -13,12 +13,14 @@
   const navRoutes = new Set(["home", "library", "review", "stats"]);
 
   const data = window.LEXICON || [];
+  const audioManifest = window.WORD_AUDIO || { words: {}, examples: {} };
   const MAX_DAILY_TARGET = data.length || 151;
   const byWord = new Map(data.map((item) => [item.word, item]));
   const byId = new Map(data.map((item) => [item.id, item]));
   const main = document.querySelector("#main");
   const confirmDialog = document.querySelector("#confirm-dialog");
   const toastElement = document.querySelector("#toast");
+  const pronunciationAudio = document.querySelector("#pronunciation-audio");
 
   const ui = {
     route: "home",
@@ -28,12 +30,15 @@
     search: "",
     revealed: false,
     session: null,
+    autoplayAudio: null,
   };
 
   let state = loadState();
   let toastTimer = 0;
   let cloudSyncTimer = 0;
   let cloudSyncInFlight = false;
+  let activeAudioMeta = null;
+  let lastPlayedKind = "word";
 
   function defaultState() {
     return {
@@ -637,6 +642,95 @@
     toastTimer = window.setTimeout(() => toastElement.classList.remove("show"), 2200);
   }
 
+  function audioSource(entry, kind = "word") {
+    if (!entry) return "";
+    return kind === "example" ? audioManifest.examples?.[entry.id] || "" : audioManifest.words?.[entry.word] || "";
+  }
+
+  function audioButtonMarkup(entry, kind = "word", { className = "" } = {}) {
+    const available = Boolean(audioSource(entry, kind));
+    const actionLabel = kind === "example" ? "播放例句" : `播放 ${entry.word} 的发音`;
+    return `
+      <button
+        type="button"
+        class="audio-button ${className}"
+        data-play-audio="${escapeHTML(entry.id)}"
+        data-audio-kind="${kind}"
+        aria-label="${escapeHTML(actionLabel)}"
+        title="${escapeHTML(actionLabel)}"
+        ${available ? "" : "disabled"}
+      >
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="M3.5 7.4h3.2l4.1-3.1v11.4l-4.1-3.1H3.5z"></path>
+          <path d="M13.1 7.3a3.8 3.8 0 0 1 0 5.4M15.4 5a7.2 7.2 0 0 1 0 10"></path>
+        </svg>
+      </button>
+    `;
+  }
+
+  function updateAudioButtonState(meta) {
+    document.querySelectorAll("[data-play-audio]").forEach((button) => {
+      const playing =
+        Boolean(meta) &&
+        button.dataset.playAudio === meta.entryId &&
+        button.dataset.audioKind === meta.kind;
+      button.classList.toggle("is-playing", playing);
+    });
+  }
+
+  function stopPronunciation() {
+    if (!pronunciationAudio) return;
+    pronunciationAudio.pause();
+    pronunciationAudio.currentTime = 0;
+    activeAudioMeta = null;
+    updateAudioButtonState(null);
+  }
+
+  function playPronunciation(entry, kind = "word", { explicit = false } = {}) {
+    const source = audioSource(entry, kind);
+    if (!source) {
+      if (explicit) showToast("这段发音文件不存在。");
+      return false;
+    }
+    if (!pronunciationAudio) {
+      if (explicit) showToast("当前浏览器不支持音频播放。");
+      return false;
+    }
+    if (
+      !explicit &&
+      activeAudioMeta?.entryId === entry.id &&
+      activeAudioMeta?.kind === kind &&
+      !pronunciationAudio.paused
+    ) {
+      return true;
+    }
+    lastPlayedKind = kind;
+    activeAudioMeta = { entryId: entry.id, kind };
+    updateAudioButtonState(activeAudioMeta);
+    pronunciationAudio.pause();
+    pronunciationAudio.src = new URL(source, document.baseURI).href;
+    pronunciationAudio.currentTime = 0;
+    pronunciationAudio.load();
+    pronunciationAudio.play().catch(() => {
+      activeAudioMeta = null;
+      updateAudioButtonState(null);
+      if (explicit) showToast("浏览器未允许播放，请再点一次小喇叭。");
+    });
+    return true;
+  }
+
+  if (pronunciationAudio) {
+    pronunciationAudio.addEventListener("ended", () => {
+      activeAudioMeta = null;
+      updateAudioButtonState(null);
+    });
+    pronunciationAudio.addEventListener("error", () => {
+      if (activeAudioMeta) showToast("发音文件加载失败，请稍后重试。");
+      activeAudioMeta = null;
+      updateAudioButtonState(null);
+    });
+  }
+
   function unitRows() {
     const names = { 1: "Unit 1 Brands", 3: "Unit 3 Competition", 6: "Unit 6 Globalization" };
     return [1, 3, 6].map((unit) => {
@@ -690,9 +784,14 @@
       startedAt: Date.now(),
     };
     ui.revealed = false;
+    ui.autoplayAudio = "word";
     if (navigate) {
-      if (location.hash === "#study") render();
-      else location.hash = "#study";
+      if (location.hash === "#study") {
+        render();
+      } else {
+        playPronunciation(activeEntry(), "word");
+        location.hash = "#study";
+      }
     }
   }
 
@@ -874,10 +973,13 @@
               ? `<div class="word-notes">${weak
                   .map(
                     (item) => `
-                      <button class="word-note" data-open-word="${escapeHTML(item.id)}">
-                        <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
-                        <span class="muted small">${wordState(item.word).lapses} 次未熟</span>
-                      </button>
+                      <div class="word-note-row">
+                        <button class="word-note" data-open-word="${escapeHTML(item.id)}">
+                          <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
+                          <span class="muted small">${wordState(item.word).lapses} 次未熟</span>
+                        </button>
+                        ${audioButtonMarkup(item)}
+                      </div>
                     `,
                   )
                   .join("")}</div>`
@@ -885,10 +987,13 @@
                 ? `<div class="word-notes">${recentMastered
                     .map(
                       (item) => `
-                        <button class="word-note" data-open-word="${escapeHTML(item.id)}">
-                          <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
-                          ${statusPill("mastered")}
-                        </button>
+                        <div class="word-note-row">
+                          <button class="word-note" data-open-word="${escapeHTML(item.id)}">
+                            <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
+                            ${statusPill("mastered")}
+                          </button>
+                          ${audioButtonMarkup(item)}
+                        </div>
                       `,
                     )
                     .join("")}</div>`
@@ -930,7 +1035,10 @@
             ${statusPill(itemState.status)}
           </div>
           <div class="word-stage ${ui.revealed ? "is-revealed" : ""}">
-            <p class="word-display">${escapeHTML(entry.word)}</p>
+            <div class="word-line">
+              <p class="word-display">${escapeHTML(entry.word)}</p>
+              ${audioButtonMarkup(entry, "word", { className: "audio-button-large" })}
+            </div>
             ${phoneticsMarkup(entry)}
             <p class="word-pos">${escapeHTML(entry.pos)}</p>
             ${ui.revealed ? "" : `<p class="recall-copy">先回忆中文含义，再展开词形与教材语境。</p>`}
@@ -952,7 +1060,10 @@
                     </div>
                   </div>
                   <div class="example-box">
-                    <div class="detail-label">教材例句</div>
+                    <div class="detail-label-row">
+                      <div class="detail-label">教材例句</div>
+                      ${audioButtonMarkup(entry, "example", { className: "audio-button-small" })}
+                    </div>
                     <blockquote>${highlightExample(entry)}</blockquote>
                     <p class="example-translation">${escapeHTML(entry.translation)}</p>
                     <p class="example-source">${escapeHTML(entry.sourceLabel)} · 依据教材原文整理</p>
@@ -977,7 +1088,7 @@
           <div><span>队列剩余</span><strong class="num">${Math.max(0, queueTotal - queueIndex)} 张</strong></div>
         </div>
         <div class="study-footnote">
-          <p>显示英美音标，不播放发音；计划可在主页随时调整，例句以教材语境为准。</p>
+          <p>进入卡片自动读单词，展开后读例句；按 <kbd>3</kbd> 可重播最近一次发音。</p>
           <button class="text-link" data-action="exit-study">退出本轮</button>
         </div>
       </section>
@@ -1039,21 +1150,24 @@
     return `
       <div class="word-table" role="list">
         <div class="table-head" aria-hidden="true">
-          <span>单词</span><span>中文释义</span><span>来源</span><span>状态</span>
+          <span>单词</span><span>中文释义</span><span>来源</span><span>状态</span><span>发音</span>
         </div>
         ${items
           .map((item) => {
             const itemState = wordState(item.word);
             return `
-              <button class="word-row" role="listitem" data-open-word="${escapeHTML(item.id)}">
-                <span class="word-main word-main-library">
-                  <strong>${escapeHTML(item.word)}</strong>
-                  <span class="word-library-subline">${phoneticsMarkup(item, { compact: true })}<span>${escapeHTML(item.pos)}</span></span>
-                </span>
-                <span class="word-senses">${escapeHTML(item.senses.join("；"))}</span>
-                <span class="word-meta">Unit ${item.unit} · ${entryReadingLabel(item)} · ${item.group}</span>
-                ${statusPill(itemState.status)}
-              </button>
+              <div class="word-row" role="listitem">
+                <button class="word-row-open" data-open-word="${escapeHTML(item.id)}">
+                  <span class="word-main word-main-library">
+                    <strong>${escapeHTML(item.word)}</strong>
+                    <span class="word-library-subline">${phoneticsMarkup(item, { compact: true })}<span>${escapeHTML(item.pos)}</span></span>
+                  </span>
+                  <span class="word-senses">${escapeHTML(item.senses.join("；"))}</span>
+                  <span class="word-meta">Unit ${item.unit} · ${entryReadingLabel(item)} · ${item.group}</span>
+                  ${statusPill(itemState.status)}
+                </button>
+                ${audioButtonMarkup(item)}
+              </div>
             `;
           })
           .join("")}
@@ -1153,7 +1267,10 @@
                       </button>
                       <span class="word-senses">${escapeHTML(item.senses.join("；"))}</span>
                       <span class="review-time">${statusLabel(wordState(item.word).status)} · ${dueLabel(item)}</span>
-                      <div class="review-action"><button class="button button-secondary" data-review-one="${escapeHTML(item.id)}">复习</button></div>
+                      <div class="review-action">
+                        ${audioButtonMarkup(item)}
+                        <button class="button button-secondary" data-review-one="${escapeHTML(item.id)}">复习</button>
+                      </div>
                     </div>
                   `,
                 )
@@ -1169,10 +1286,13 @@
             ? `<div class="word-notes">${upcoming
                 .map(
                   (item) => `
-                    <button class="word-note" data-open-word="${escapeHTML(item.id)}">
-                      <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
-                      <span class="muted small">${dueLabel(item)}</span>
-                    </button>
+                    <div class="word-note-row">
+                      <button class="word-note" data-open-word="${escapeHTML(item.id)}">
+                        <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
+                        <span class="muted small">${dueLabel(item)}</span>
+                      </button>
+                      ${audioButtonMarkup(item)}
+                    </div>
                   `,
                 )
                 .join("")}</div>`
@@ -1201,10 +1321,13 @@
                   ${freshSuggestions
                     .map(
                       (item) => `
-                        <button class="word-note" data-open-word="${escapeHTML(item.id)}">
-                          <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
-                          <span class="muted small">Unit ${item.unit}</span>
-                        </button>
+                        <div class="word-note-row">
+                          <button class="word-note" data-open-word="${escapeHTML(item.id)}">
+                            <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
+                            <span class="muted small">Unit ${item.unit}</span>
+                          </button>
+                          ${audioButtonMarkup(item)}
+                        </div>
                       `,
                     )
                     .join("")}
@@ -1365,7 +1488,10 @@
             <span class="tag">${entryReadingLabel(entry)}</span>
             <span class="tag">${entry.group}</span>
           </div>
-          <p class="detail-word">${escapeHTML(entry.word)}</p>
+          <div class="detail-word-line">
+            <p class="detail-word">${escapeHTML(entry.word)}</p>
+            ${audioButtonMarkup(entry, "word", { className: "audio-button-large" })}
+          </div>
           ${phoneticsMarkup(entry)}
           <p class="detail-pos">${escapeHTML(entry.pos)}</p>
           <div class="detail-grid">
@@ -1381,7 +1507,10 @@
             </div>
           </div>
           <div class="example-box">
-            <div class="detail-label">教材例句</div>
+            <div class="detail-label-row">
+              <div class="detail-label">教材例句</div>
+              ${audioButtonMarkup(entry, "example", { className: "audio-button-small" })}
+            </div>
             <blockquote>${highlightExample(entry)}</blockquote>
             <p class="example-translation">${escapeHTML(entry.translation)}</p>
             <p class="example-source">${escapeHTML(entry.sourceLabel)} · 依据教材原文整理</p>
@@ -1411,7 +1540,7 @@
             <div class="rule-rows">
               <div class="rule-row"><strong>词表</strong><span>三个课程单元 · AWL + Off-list</span></div>
               <div class="rule-row"><strong>排除</strong><span>HIGHLIGHTED 与 Innovation</span></div>
-              <div class="rule-row"><strong>模式</strong><span>无听力、发音或音频</span></div>
+              <div class="rule-row"><strong>发音</strong><span>单词与教材例句均为本地音频</span></div>
               <div class="rule-row"><strong>保存</strong><span>仅在当前浏览器本地保存</span></div>
               <div class="rule-row"><strong>计划</strong><span>每日词数可在主页自由调整</span></div>
             </div>
@@ -1454,6 +1583,8 @@
       const entry = byId.get(routeInfo.id);
       main.innerHTML = entry ? renderDetail(entry) : `<div class="empty-state">找不到这个单词。</div>`;
     }
+    const audioToAutoplay = ui.autoplayAudio;
+    ui.autoplayAudio = null;
     updateChrome();
     document.title =
       routeInfo.route === "word" && byId.get(routeInfo.id)
@@ -1461,6 +1592,11 @@
         : `${navTitle(routeInfo.route)} · 英语单词记忆`;
     window.scrollTo({ top: 0, behavior: "auto" });
     main.focus({ preventScroll: true });
+    if (routeInfo.route === "study" && !activeEntry()) stopPronunciation();
+    if (audioToAutoplay && routeInfo.route === "study") {
+      const entry = activeEntry();
+      if (entry) playPronunciation(entry, audioToAutoplay);
+    }
   }
 
   function navTitle(route) {
@@ -1503,6 +1639,7 @@
     saveState();
     ui.session.index += 1;
     ui.revealed = false;
+    ui.autoplayAudio = "word";
     render();
   }
 
@@ -1577,6 +1714,14 @@
   }
 
   document.addEventListener("click", (event) => {
+    const audioButton = event.target.closest("[data-play-audio]");
+    if (audioButton) {
+      const entry = byId.get(audioButton.dataset.playAudio);
+      if (entry) playPronunciation(entry, audioButton.dataset.audioKind || "word", { explicit: true });
+      audioButton.blur();
+      return;
+    }
+
     const openWord = event.target.closest("[data-open-word]");
     if (openWord) {
       const id = openWord.dataset.openWord;
@@ -1624,6 +1769,7 @@
     const action = event.target.closest("[data-action]")?.dataset.action;
     if (action === "reveal") {
       ui.revealed = true;
+      ui.autoplayAudio = "example";
       render();
       return;
     }
@@ -1632,6 +1778,7 @@
       const [skipped] = ui.session.queue.splice(ui.session.index, 1);
       if (skipped) ui.session.queue.push(skipped);
       ui.revealed = false;
+      ui.autoplayAudio = "word";
       render();
       return;
     }
@@ -1721,11 +1868,19 @@
 
   document.addEventListener("keydown", (event) => {
     if (confirmDialog.open) return;
-    if (event.target.matches("input, select, textarea, button, a")) return;
+    if (event.target.matches("input, select, textarea")) return;
     if (ui.route !== "study" || !ui.session) return;
+    if (event.key === "3") {
+      event.preventDefault();
+      const entry = activeEntry();
+      if (entry) playPronunciation(entry, lastPlayedKind, { explicit: true });
+      return;
+    }
+    if (event.target.matches("button, a")) return;
     if (event.code === "Space" && !ui.revealed) {
       event.preventDefault();
       ui.revealed = true;
+      ui.autoplayAudio = "example";
       render();
     } else if (ui.revealed && event.key === "1") {
       event.preventDefault();
@@ -1747,6 +1902,9 @@
 
   window.addEventListener("hashchange", () => {
     ui.revealed = false;
+    const nextRoute = currentRoute().route;
+    if (nextRoute !== "study") stopPronunciation();
+    if (nextRoute === "study" && ui.session) ui.autoplayAudio = "word";
     render();
   });
 
@@ -1770,9 +1928,17 @@
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./service-worker.js").catch(() => {
-        // 直接打开本地文件时没有 service worker，不影响使用。
-      });
+      navigator.serviceWorker
+        .register("./service-worker.js")
+        .then(() => navigator.serviceWorker.ready)
+        .then((registration) => {
+          window.setTimeout(() => {
+            (registration.waiting || registration.active)?.postMessage({ type: "CACHE_AUDIO" });
+          }, 1800);
+        })
+        .catch(() => {
+          // 直接打开本地文件时没有 service worker，不影响使用。
+        });
     });
   }
 })();

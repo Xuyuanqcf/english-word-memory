@@ -10,6 +10,7 @@
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="assets/app.css">
     <script defer src="data/lexicon.js"></script>
+    <script defer src="data/audio-manifest.js"></script>
     <script defer src="assets/app.js"></script>
   </head>
   <body>
@@ -110,6 +111,7 @@
       </form>
     </dialog>
 
+    <audio id="pronunciation-audio" preload="auto" hidden aria-hidden="true"></audio>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
