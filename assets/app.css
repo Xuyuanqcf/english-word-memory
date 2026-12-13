@@ -969,6 +969,15 @@ h3 {
   stroke-width: 1.6;
 }
 
+.pronunciation-audio {
+  display: block !important;
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .audio-button-small {
   width: 30px;
   height: 30px;

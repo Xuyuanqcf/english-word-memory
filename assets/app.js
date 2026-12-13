@@ -20,7 +20,6 @@
   const main = document.querySelector("#main");
   const confirmDialog = document.querySelector("#confirm-dialog");
   const toastElement = document.querySelector("#toast");
-  const pronunciationAudio = document.querySelector("#pronunciation-audio");
 
   const ui = {
     route: "home",
@@ -38,6 +37,8 @@
   let cloudSyncTimer = 0;
   let cloudSyncInFlight = false;
   let activeAudioMeta = null;
+  let activePronunciationAudio = null;
+  let audioRequestId = 0;
 
   function defaultState() {
     return {
@@ -678,9 +679,12 @@
   }
 
   function stopPronunciation() {
-    if (!pronunciationAudio) return;
-    pronunciationAudio.pause();
-    pronunciationAudio.currentTime = 0;
+    audioRequestId += 1;
+    if (activePronunciationAudio) {
+      activePronunciationAudio.pause();
+      activePronunciationAudio.remove();
+      activePronunciationAudio = null;
+    }
     activeAudioMeta = null;
     updateAudioButtonState(null);
   }
@@ -691,42 +695,58 @@
       if (explicit) showToast("这段发音文件不存在。");
       return false;
     }
-    if (!pronunciationAudio) {
-      if (explicit) showToast("当前浏览器不支持音频播放。");
-      return false;
-    }
     if (
       !explicit &&
       activeAudioMeta?.entryId === entry.id &&
       activeAudioMeta?.kind === kind &&
-      !pronunciationAudio.paused
+      activePronunciationAudio &&
+      !activePronunciationAudio.paused
     ) {
       return true;
     }
+    stopPronunciation();
+    const requestId = audioRequestId;
+    const audio = new Audio();
+    audio.className = "pronunciation-audio";
+    audio.preload = "auto";
+    audio.controls = true;
+    audio.setAttribute("playsinline", "");
+    audio.setAttribute("webkit-playsinline", "");
+    audio.setAttribute("aria-hidden", "true");
+    audio.src = new URL(source, document.baseURI).href;
+    activePronunciationAudio = audio;
     activeAudioMeta = { entryId: entry.id, kind };
     updateAudioButtonState(activeAudioMeta);
-    pronunciationAudio.pause();
-    pronunciationAudio.src = new URL(source, document.baseURI).href;
-    pronunciationAudio.currentTime = 0;
-    pronunciationAudio.load();
-    pronunciationAudio.play().catch(() => {
+    document.body.append(audio);
+    audio.addEventListener("ended", () => {
+      if (requestId !== audioRequestId) return;
+      audio.remove();
+      activePronunciationAudio = null;
       activeAudioMeta = null;
       updateAudioButtonState(null);
-      if (explicit) showToast("浏览器未允许播放，请再点一次小喇叭。");
+    }, { once: true });
+    audio.addEventListener("error", () => {
+      if (requestId !== audioRequestId) return;
+      activePronunciationAudio = null;
+      activeAudioMeta = null;
+      updateAudioButtonState(null);
+      if (explicit) showToast("发音文件加载失败，请重试。");
+      audio.remove();
+    }, { once: true });
+    audio.play().catch((error) => {
+      if (requestId !== audioRequestId) return;
+      activeAudioMeta = null;
+      updateAudioButtonState(null);
+      activePronunciationAudio = null;
+      audio.remove();
+      if (!explicit) return;
+      if (error?.name === "NotAllowedError") {
+        showToast("请再点一次小喇叭开始播放。");
+      } else {
+        showToast("发音播放失败，请重试。");
+      }
     });
     return true;
-  }
-
-  if (pronunciationAudio) {
-    pronunciationAudio.addEventListener("ended", () => {
-      activeAudioMeta = null;
-      updateAudioButtonState(null);
-    });
-    pronunciationAudio.addEventListener("error", () => {
-      if (activeAudioMeta) showToast("发音文件加载失败，请稍后重试。");
-      activeAudioMeta = null;
-      updateAudioButtonState(null);
-    });
   }
 
   function unitRows() {
@@ -1710,7 +1730,6 @@
     if (audioButton) {
       const entry = byId.get(audioButton.dataset.playAudio);
       if (entry) playPronunciation(entry, audioButton.dataset.audioKind || "word", { explicit: true });
-      audioButton.blur();
       return;
     }
 
