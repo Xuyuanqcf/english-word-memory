@@ -1,6 +1,6 @@
 self.importScripts("./data/audio-manifest.js");
 
-const CACHE_NAME = "english-word-memory-v24";
+const CACHE_NAME = "english-word-memory-v25";
 const APP_SHELL = [
   "./",
   "./index.html",

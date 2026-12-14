@@ -1185,10 +1185,10 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 6px 14px;
-  margin-top: 10px;
-  color: var(--text);
+  margin-top: 8px;
+  color: var(--muted);
   font-family: "Charis SIL", "Doulos SIL", "Lucida Sans Unicode", var(--font);
-  font-size: 17px;
+  font-size: 15px;
   line-height: 1.45;
 }
 
@@ -1212,7 +1212,8 @@ kbd {
 }
 
 .phonetic-value {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .phonetics-compact {
