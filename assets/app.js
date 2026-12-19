@@ -2202,11 +2202,33 @@
   }
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+    let serviceWorkerRegistration = null;
+    let appUpdateReloading = false;
+    const hadServiceWorkerController = Boolean(navigator.serviceWorker.controller);
+
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadServiceWorkerController || appUpdateReloading) return;
+      appUpdateReloading = true;
+      location.reload();
+    });
+
+    const checkForAppUpdate = () => {
+      if (!serviceWorkerRegistration || document.visibilityState !== "visible") return;
+      serviceWorkerRegistration.update().catch(() => {
+        // 离线时继续使用现有缓存，回到联网状态后再检查。
+      });
+    };
+
+    document.addEventListener("visibilitychange", checkForAppUpdate);
+    window.addEventListener("focus", checkForAppUpdate);
+
     window.addEventListener("load", () => {
       navigator.serviceWorker
-        .register("./service-worker.js")
+        .register("./service-worker.js", { updateViaCache: "none" })
         .then(() => navigator.serviceWorker.ready)
         .then((registration) => {
+          serviceWorkerRegistration = registration;
+          registration.update().catch(() => {});
           window.setTimeout(() => {
             (registration.waiting || registration.active)?.postMessage({ type: "CACHE_AUDIO" });
           }, 1800);
