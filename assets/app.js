@@ -10,13 +10,28 @@
   const DAY = 24 * 60 * 60 * 1000;
   const TEN_MINUTES = 10 * 60 * 1000;
   const MIN_DAILY_TARGET = 1;
-  const navRoutes = new Set(["home", "library", "review", "stats"]);
+  const navRoutes = new Set(["home", "library", "favorites", "review", "stats"]);
 
   const data = window.LEXICON || [];
   const audioManifest = window.WORD_AUDIO || { words: {}, examples: {} };
+  const wordKnowledge = globalThis.WORD_KNOWLEDGE || { families: [], contrasts: [] };
   const MAX_DAILY_TARGET = data.length || 151;
   const byWord = new Map(data.map((item) => [item.word, item]));
   const byId = new Map(data.map((item) => [item.id, item]));
+  const familiesByWord = new Map();
+  const contrastsByWord = new Map();
+  wordKnowledge.families.forEach((group) => {
+    group.terms.forEach((item) => {
+      if (!familiesByWord.has(item.word)) familiesByWord.set(item.word, []);
+      familiesByWord.get(item.word).push(group);
+    });
+  });
+  wordKnowledge.contrasts.forEach((group) => {
+    group.terms.forEach((item) => {
+      if (!contrastsByWord.has(item.word)) contrastsByWord.set(item.word, []);
+      contrastsByWord.get(item.word).push(group);
+    });
+  });
   const main = document.querySelector("#main");
   const confirmDialog = document.querySelector("#confirm-dialog");
   const toastElement = document.querySelector("#toast");
@@ -45,6 +60,7 @@
       version: 1,
       words: {},
       history: [],
+      favorites: [],
       plan: {
         dailyTarget: 20,
         updatedAt: Date.now(),
@@ -69,6 +85,9 @@
         ...saved,
         words: saved.words || {},
         history: Array.isArray(saved.history) ? saved.history : [],
+        favorites: Array.isArray(saved.favorites)
+          ? [...new Set(saved.favorites.filter((word) => byWord.has(word)))]
+          : [],
       };
       merged.plan = {
         ...defaultState().plan,
@@ -152,6 +171,9 @@
       version: 1,
       words: candidate.words || {},
       history: Array.isArray(candidate.history) ? candidate.history : [],
+      favorites: Array.isArray(candidate.favorites)
+        ? [...new Set(candidate.favorites.filter((word) => byWord.has(word)))]
+        : [],
     };
   }
 
@@ -160,6 +182,12 @@
       ...defaultState(),
       words: { ...currentState.words },
       history: [],
+      favorites: [
+        ...new Set([
+          ...(Array.isArray(currentState.favorites) ? currentState.favorites : []),
+          ...(Array.isArray(importedState.favorites) ? importedState.favorites : []),
+        ]),
+      ].filter((word) => byWord.has(word)),
       plan: { ...currentState.plan },
       createdAt: Math.min(
         Number(currentState.createdAt || Date.now()),
@@ -297,6 +325,7 @@
     const fingerprintBefore = JSON.stringify({
       words: state.words,
       history: state.history,
+      favorites: state.favorites,
       plan: state.plan,
     });
     if (!silent) setSyncStatus("正在同步…");
@@ -349,6 +378,7 @@
       const fingerprintAfter = JSON.stringify({
         words: state.words,
         history: state.history,
+        favorites: state.favorites,
         plan: state.plan,
       });
       if (fingerprintBefore !== fingerprintAfter) render();
@@ -453,6 +483,41 @@
     };
   }
 
+  function isFavorite(word) {
+    return Array.isArray(state.favorites) && state.favorites.includes(word);
+  }
+
+  function updateFavoriteDom() {
+    document.querySelectorAll("[data-toggle-favorite]").forEach((button) => {
+      const entry = byId.get(button.dataset.toggleFavorite);
+      if (!entry) return;
+      const selected = isFavorite(entry.word);
+      button.classList.toggle("is-favorite", selected);
+      button.setAttribute("aria-pressed", String(selected));
+      const label = selected ? `取消收藏 ${entry.word}` : `收藏 ${entry.word}`;
+      button.setAttribute("aria-label", label);
+      button.title = label;
+    });
+  }
+
+  function toggleFavorite(id) {
+    const entry = byId.get(id);
+    if (!entry) return;
+    const selected = isFavorite(entry.word);
+    const favorites = new Set(Array.isArray(state.favorites) ? state.favorites : []);
+    if (selected) favorites.delete(entry.word);
+    else favorites.add(entry.word);
+    state.favorites = [...favorites];
+    saveState();
+    if (ui.route === "favorites") {
+      render();
+    } else {
+      updateFavoriteDom();
+      updateChrome();
+    }
+    showToast(selected ? `已取消收藏 ${entry.word}` : `已收藏 ${entry.word}`);
+  }
+
   function ensureWordState(word) {
     state.words[word] = {
       ...defaultWordState(),
@@ -528,6 +593,110 @@
       .replaceAll(">", "&gt;")
       .replaceAll('"', "&quot;")
       .replaceAll("'", "&#039;");
+  }
+
+  function favoriteButtonMarkup(entry, { className = "" } = {}) {
+    const selected = isFavorite(entry.word);
+    const label = selected ? `取消收藏 ${entry.word}` : `收藏 ${entry.word}`;
+    return `
+      <button
+        type="button"
+        class="favorite-button ${selected ? "is-favorite" : ""} ${className}"
+        data-toggle-favorite="${escapeHTML(entry.id)}"
+        aria-label="${escapeHTML(label)}"
+        aria-pressed="${selected}"
+        title="${escapeHTML(label)}"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m12 3.2 2.7 5.5 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"></path>
+        </svg>
+      </button>
+    `;
+  }
+
+  function knowledgeFor(word) {
+    return {
+      families: familiesByWord.get(word) || [],
+      contrasts: contrastsByWord.get(word) || [],
+    };
+  }
+
+  function knowledgeSearchText(entry) {
+    const knowledge = knowledgeFor(entry.word);
+    return [...knowledge.families, ...knowledge.contrasts]
+      .flatMap((group) => [
+        group.title,
+        group.note || "",
+        group.rule || "",
+        ...group.terms.flatMap((item) => [item.word, item.meaning, item.cue || ""]),
+      ])
+      .join(" ")
+      .toLowerCase();
+  }
+
+  function knowledgeTermsMarkup(group, { interactive = true, contrast = false } = {}) {
+    return group.terms
+      .map((item) => {
+        const entry = byWord.get(item.word);
+        const content = `
+          <span class="knowledge-term-word"><strong>${escapeHTML(item.word)}</strong><em>${escapeHTML(item.pos)}</em></span>
+          <span class="knowledge-term-meaning">${escapeHTML(item.meaning)}</span>
+          ${contrast && item.cue ? `<span class="knowledge-term-cue">${escapeHTML(item.cue)}</span>` : ""}
+        `;
+        if (interactive && entry) {
+          return `
+            <button
+              type="button"
+              class="knowledge-term is-linked ${contrast ? "is-contrast" : ""}"
+              data-open-word="${escapeHTML(entry.id)}"
+              title="打开 ${escapeHTML(item.word)} 的词条"
+            >${content}</button>
+          `;
+        }
+        return `<div class="knowledge-term ${contrast ? "is-contrast" : ""}">${content}</div>`;
+      })
+      .join("");
+  }
+
+  function knowledgeMarkup(entry, { compact = false, interactive = true } = {}) {
+    const knowledge = knowledgeFor(entry.word);
+    const familyGroups = knowledge.families.slice(0, compact ? 1 : 2);
+    const contrastGroups = knowledge.contrasts.slice(0, compact ? 1 : 2);
+    if (!familyGroups.length && !contrastGroups.length) return "";
+    return `
+      <section class="knowledge-section ${compact ? "is-compact" : ""}" aria-label="词族与辨析">
+        <div class="knowledge-groups">
+          ${familyGroups
+            .map(
+              (group) => `
+                <article class="knowledge-group">
+                  <div class="knowledge-group-head">
+                    <span class="knowledge-kind">${escapeHTML(group.relation)}</span>
+                    <h3>${escapeHTML(group.title)}</h3>
+                  </div>
+                  <p class="knowledge-note">${escapeHTML(group.note)}</p>
+                  <div class="knowledge-chain">${knowledgeTermsMarkup(group, { interactive })}</div>
+                </article>
+              `,
+            )
+            .join("")}
+          ${contrastGroups
+            .map(
+              (group) => `
+                <article class="knowledge-group knowledge-group-contrast">
+                  <div class="knowledge-group-head">
+                    <span class="knowledge-kind">易混辨析</span>
+                    <h3>${escapeHTML(group.title)}</h3>
+                  </div>
+                  <p class="knowledge-note">${escapeHTML(group.rule)}</p>
+                  <div class="knowledge-chain">${knowledgeTermsMarkup(group, { interactive, contrast: true })}</div>
+                </article>
+              `,
+            )
+            .join("")}
+        </div>
+      </section>
+    `;
   }
 
   function phoneticsMarkup(entry, { compact = false } = {}) {
@@ -829,6 +998,10 @@
         : `${progress}% 已掌握，${current.learning} 个正在学习。`;
     document.querySelector("#nav-total-count").textContent = String(current.total);
     document.querySelector("#nav-due-count").textContent = String(current.due);
+    const favoriteCount = document.querySelector("#nav-favorite-count");
+    if (favoriteCount) {
+      favoriteCount.textContent = String(Array.isArray(state.favorites) ? state.favorites.length : 0);
+    }
 
     document.querySelectorAll("[data-nav]").forEach((link) => {
       if (link.dataset.nav === ui.route) {
@@ -997,6 +1170,7 @@
                           <span class="muted small">${wordState(item.word).lapses} 次未熟</span>
                         </button>
                         ${audioButtonMarkup(item)}
+                        ${favoriteButtonMarkup(item)}
                       </div>
                     `,
                   )
@@ -1011,6 +1185,7 @@
                             ${statusPill("mastered")}
                           </button>
                           ${audioButtonMarkup(item)}
+                          ${favoriteButtonMarkup(item)}
                         </div>
                       `,
                     )
@@ -1056,6 +1231,7 @@
             <div class="word-line">
               <p class="word-display">${escapeHTML(entry.word)}</p>
               ${audioButtonMarkup(entry, "word", { className: "audio-button-large" })}
+              ${favoriteButtonMarkup(entry, { className: "favorite-button-stage" })}
             </div>
             ${phoneticsMarkup(entry)}
             <p class="word-pos">${escapeHTML(entry.pos)}</p>
@@ -1083,6 +1259,7 @@
                     <p class="example-translation">${escapeHTML(entry.translation)}</p>
                     <p class="example-source">${escapeHTML(entry.sourceLabel)} · 依据教材原文整理</p>
                   </div>
+                  ${knowledgeMarkup(entry, { compact: true, interactive: false })}
                   <div class="rate-row">
                     <button class="button button-secondary" data-action="rate" data-rating="again"><span class="key-hint">1</span>还不熟，本轮复记</button>
                     <button class="button button-primary" data-action="rate" data-rating="known"><span class="key-hint">2</span>认识了</button>
@@ -1103,7 +1280,7 @@
           <div><span>队列剩余</span><strong class="num">${Math.max(0, queueTotal - queueIndex)} 张</strong></div>
         </div>
         <div class="study-footnote">
-          <p>进入卡片自动读单词；按 <kbd>3</kbd> 重播。教材例句只显示文字，不朗读。</p>
+          <p>进入卡片自动读单词；按 <kbd>3</kbd> 重播，按 <kbd>4</kbd> 收藏或取消收藏。教材例句只显示文字，不朗读。</p>
           <button class="text-link" data-action="exit-study">退出本轮</button>
         </div>
       </section>
@@ -1148,7 +1325,8 @@
         item.word.toLowerCase().includes(search) ||
         [...(item.phonetics?.uk || []), ...(item.phonetics?.us || [])].join(" ").toLowerCase().includes(search) ||
         item.senses.join(" ").includes(search) ||
-        item.translation.includes(search);
+        item.translation.includes(search) ||
+        knowledgeSearchText(item).includes(search);
       const matchesUnit = ui.unit === "all" || item.unit === Number(ui.unit);
       const matchesReading = ui.reading === "all" || item.reading === ui.reading;
       const matchesStatus =
@@ -1165,7 +1343,7 @@
     return `
       <div class="word-table" role="list">
         <div class="table-head" aria-hidden="true">
-          <span>单词</span><span>中文释义</span><span>来源</span><span>状态</span><span>发音</span>
+          <span>单词</span><span>中文释义</span><span>来源</span><span>状态</span><span>发音</span><span>收藏</span>
         </div>
         ${items
           .map((item) => {
@@ -1182,6 +1360,7 @@
                   ${statusPill(itemState.status)}
                 </button>
                 ${audioButtonMarkup(item)}
+                ${favoriteButtonMarkup(item)}
               </div>
             `;
           })
@@ -1192,6 +1371,26 @@
 
   function entryReadingLabel(entry) {
     return entry.reading === "A" ? "短篇" : "长篇";
+  }
+
+  function renderFavorites() {
+    const items = data.filter((item) => isFavorite(item.word));
+    return `
+      <section class="page-head">
+        <div class="page-head-copy">
+          <h1>收藏夹</h1>
+          <p class="page-subtitle">你标成重点的词。词条页、学习卡和词库行末都能用五角星加入；词条页按 <kbd>4</kbd> 可快速切换。</p>
+        </div>
+        <span class="result-count">${items.length} 个重点词</span>
+      </section>
+      <section class="favorites-panel" aria-label="收藏的重点词">
+        ${
+          items.length
+            ? wordRowsMarkup(items)
+            : `<div class="empty-state"><strong>还没有收藏重点词</strong><p>打开任意词条，点黄色五角星把它留在这里；再次点击即可取消。</p></div>`
+        }
+      </section>
+    `;
   }
 
   function renderLibrary() {
@@ -1285,6 +1484,7 @@
                       <div class="review-action">
                         ${audioButtonMarkup(item)}
                         <button class="button button-secondary" data-review-one="${escapeHTML(item.id)}">复习</button>
+                        ${favoriteButtonMarkup(item)}
                       </div>
                     </div>
                   `,
@@ -1307,6 +1507,7 @@
                         <span class="muted small">${dueLabel(item)}</span>
                       </button>
                       ${audioButtonMarkup(item)}
+                      ${favoriteButtonMarkup(item)}
                     </div>
                   `,
                 )
@@ -1362,7 +1563,6 @@
       <section class="page-head">
         <div class="page-head-copy">
           <h1>学习记录</h1>
-          <p class="page-subtitle">记录只保存在当前浏览器，不上传，也不需要账号。</p>
         </div>
       </section>
 
@@ -1427,6 +1627,7 @@
                         <strong>${escapeHTML(item.word)}</strong><span>${rating}</span>
                       </button>
                       <span>${formatDateTime(item.at)}</span>
+                      ${entry ? favoriteButtonMarkup(entry) : ""}
                     </div>
                   `;
                 })
@@ -1506,6 +1707,7 @@
           <div class="detail-word-line">
             <p class="detail-word">${escapeHTML(entry.word)}</p>
             ${audioButtonMarkup(entry, "word", { className: "audio-button-large" })}
+            ${favoriteButtonMarkup(entry, { className: "favorite-button-stage" })}
           </div>
           ${phoneticsMarkup(entry)}
           <p class="detail-pos">${escapeHTML(entry.pos)}</p>
@@ -1517,10 +1719,11 @@
               </div>
             </div>
             <div>
-              <div class="detail-label">基本变形</div>
+              <div class="detail-label">常见词形</div>
               <div class="form-list">${entry.forms.map((form) => `<span class="form-chip">${escapeHTML(form)}</span>`).join("")}</div>
             </div>
           </div>
+          ${knowledgeMarkup(entry)}
           <div class="example-box">
             <div class="detail-label">教材例句</div>
             <blockquote>${highlightExample(entry)}</blockquote>
@@ -1529,9 +1732,11 @@
           </div>
           <div class="detail-actions">
             <button class="button button-primary" data-review-one="${escapeHTML(entry.id)}">单独学习这张</button>
-            <button class="button button-secondary" data-open-word="${escapeHTML(previous.id)}">上一个</button>
-            <button class="button button-secondary" data-open-word="${escapeHTML(next.id)}">下一个</button>
+            <button class="button button-secondary" data-open-word="${escapeHTML(previous.id)}"><span class="key-hint">1</span>上一张</button>
+            <button class="button button-secondary" data-open-word="${escapeHTML(next.id)}"><span class="key-hint">2</span>下一张</button>
+            <button class="button button-secondary" data-play-audio="${escapeHTML(entry.id)}" data-audio-kind="word"><span class="key-hint">3</span>读音</button>
           </div>
+          <p class="shortcut-note">打开词条时自动读音。按 <kbd>1</kbd> 上一张、<kbd>2</kbd> 下一张、<kbd>3</kbd> 读音、<kbd>4</kbd> 收藏。</p>
         </article>
         <aside class="detail-side">
           <section class="card detail-side-card">
@@ -1579,6 +1784,25 @@
     return { route: navRoutes.has(raw) ? raw : "home" };
   }
 
+  function navigateToEntry(id, { play = true } = {}) {
+    const entry = byId.get(id);
+    if (!entry) return;
+    const targetHash = `#word/${encodeURIComponent(id)}`;
+    if (location.hash === targetHash) {
+      if (play) {
+        ui.autoplayAudio = "word";
+        render();
+      }
+      return;
+    }
+    if (play) {
+      // 在点击或按键本身仍属于用户手势时开始播放，避免浏览器拦截自动音频。
+      ui.autoplayAudio = "word";
+      playPronunciation(entry, "word", { explicit: true });
+    }
+    location.hash = targetHash;
+  }
+
   function render() {
     if (!data.length) {
       main.innerHTML = `<div class="empty-state">词库没有加载成功。请重新打开应用。</div>`;
@@ -1589,6 +1813,7 @@
     if (routeInfo.route === "home") main.innerHTML = renderHome();
     if (routeInfo.route === "study") main.innerHTML = renderStudy();
     if (routeInfo.route === "library") main.innerHTML = renderLibrary();
+    if (routeInfo.route === "favorites") main.innerHTML = renderFavorites();
     if (routeInfo.route === "review") main.innerHTML = renderReview();
     if (routeInfo.route === "stats") main.innerHTML = renderStats();
     if (routeInfo.route === "word") {
@@ -1609,6 +1834,10 @@
       const entry = activeEntry();
       if (entry) playPronunciation(entry, audioToAutoplay);
     }
+    if (audioToAutoplay && routeInfo.route === "word") {
+      const entry = byId.get(routeInfo.id);
+      if (entry) playPronunciation(entry, audioToAutoplay);
+    }
   }
 
   function navTitle(route) {
@@ -1616,6 +1845,7 @@
       home: "今日学习",
       study: "学习卡",
       library: "全词库",
+      favorites: "收藏夹",
       review: "复习队列",
       stats: "学习记录",
       word: "词条",
@@ -1726,6 +1956,12 @@
   }
 
   document.addEventListener("click", (event) => {
+    const favoriteButton = event.target.closest("[data-toggle-favorite]");
+    if (favoriteButton) {
+      toggleFavorite(favoriteButton.dataset.toggleFavorite);
+      return;
+    }
+
     const audioButton = event.target.closest("[data-play-audio]");
     if (audioButton) {
       const entry = byId.get(audioButton.dataset.playAudio);
@@ -1736,7 +1972,7 @@
     const openWord = event.target.closest("[data-open-word]");
     if (openWord) {
       const id = openWord.dataset.openWord;
-      if (id) location.hash = `#word/${encodeURIComponent(id)}`;
+      if (id) navigateToEntry(id);
       return;
     }
 
@@ -1809,7 +2045,7 @@
     }
     if (action === "random-word") {
       const random = data[Math.floor(Math.random() * data.length)];
-      location.hash = `#word/${encodeURIComponent(random.id)}`;
+      navigateToEntry(random.id);
       return;
     }
     if (action === "set-status") {
@@ -1879,11 +2115,40 @@
   document.addEventListener("keydown", (event) => {
     if (confirmDialog.open) return;
     if (event.target.matches("input, select, textarea")) return;
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+    if (ui.route === "word") {
+      const routeInfo = currentRoute();
+      const entry = byId.get(routeInfo.id);
+      if (!entry) return;
+      const index = data.findIndex((item) => item.id === entry.id);
+      if (event.key === "3") {
+        event.preventDefault();
+        playPronunciation(entry, "word", { explicit: true });
+      } else if (event.key === "1") {
+        event.preventDefault();
+        navigateToEntry(data[(index - 1 + data.length) % data.length].id);
+      } else if (event.key === "2") {
+        event.preventDefault();
+        navigateToEntry(data[(index + 1) % data.length].id);
+      } else if (event.key === "4" && !event.repeat) {
+        event.preventDefault();
+        toggleFavorite(entry.id);
+      }
+      return;
+    }
+
     if (ui.route !== "study" || !ui.session) return;
     if (event.key === "3") {
       event.preventDefault();
       const entry = activeEntry();
       if (entry) playPronunciation(entry, "word", { explicit: true });
+      return;
+    }
+    if (event.key === "4" && !event.repeat) {
+      event.preventDefault();
+      const entry = activeEntry();
+      if (entry) toggleFavorite(entry.id);
       return;
     }
     if (event.target.matches("button, a")) return;
@@ -1912,7 +2177,8 @@
   window.addEventListener("hashchange", () => {
     ui.revealed = false;
     const nextRoute = currentRoute().route;
-    if (nextRoute !== "study") stopPronunciation();
+    const keepWordAudio = nextRoute === "word" && ui.autoplayAudio === "word";
+    if (nextRoute !== "study" && !keepWordAudio) stopPronunciation();
     if (nextRoute === "study" && ui.session) ui.autoplayAudio = "word";
     render();
   });

@@ -14,6 +14,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="stylesheet" href="assets/app.css">
     <script defer src="data/lexicon.js"></script>
+    <script defer src="data/word-knowledge.js"></script>
     <script defer src="data/audio-manifest.js"></script>
     <script defer src="assets/app.js"></script>
   </head>
@@ -46,6 +47,11 @@
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h5.2c1 0 1.8.6 1.8 1.5v10c0-.9-.8-1.5-1.8-1.5H3zM17 4.5h-5.2c-1 0-1.8.6-1.8 1.5v10c0-.9.8-1.5 1.8-1.5H17z"></path></svg>
             <span>全词库</span>
             <span class="nav-count" id="nav-total-count">151</span>
+          </a>
+          <a href="#favorites" data-nav="favorites">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2.8 2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4L5.5 16.5l.9-5L2.8 8l5-.7z"></path></svg>
+            <span>收藏夹</span>
+            <span class="nav-count" id="nav-favorite-count">0</span>
           </a>
           <a href="#review" data-nav="review">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v12H4zM7 8h6M7 11h6M7 14h3"></path></svg>
@@ -93,6 +99,10 @@
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h5.2c1 0 1.8.6 1.8 1.5v10c0-.9-.8-1.5-1.8-1.5H3zM17 4.5h-5.2c-1 0-1.8.6-1.8 1.5v10c0-.9.8-1.5 1.8-1.5H17z"></path></svg>
           <span>词库</span>
         </a>
+        <a href="#favorites" data-nav="favorites">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2.8 2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4L5.5 16.5l.9-5L2.8 8l5-.7z"></path></svg>
+          <span>收藏</span>
+        </a>
         <a href="#review" data-nav="review">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4.5h12v12H4zM7 8h6M7 11h6M7 14h3"></path></svg>
           <span>复习</span>
@@ -107,7 +117,7 @@
     <dialog id="confirm-dialog" aria-labelledby="confirm-title">
       <form method="dialog">
         <h2 id="confirm-title">清空学习记录？</h2>
-        <p id="confirm-copy">这会删除本浏览器中保存的 151 词学习状态。</p>
+        <p id="confirm-copy">这会删除本浏览器中保存的 151 词学习状态、复习历史和收藏夹。</p>
         <div class="dialog-actions">
           <button class="button button-secondary" value="cancel">取消</button>
           <button class="button button-danger" id="confirm-action" value="confirm">清空记录</button>
