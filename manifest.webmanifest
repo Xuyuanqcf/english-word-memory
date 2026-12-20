@@ -1,7 +1,7 @@
 {
   "name": "英语单词记忆",
   "short_name": "英语单词记忆",
-  "description": "只覆盖期末考试 AWL 与 Off-list 的 151 个核心词。",
+  "description": "覆盖 U1、U3、U4 与 U6 的 245 个核心词。",
   "lang": "zh-CN",
   "start_url": "./",
   "scope": "./",

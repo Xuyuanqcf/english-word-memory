@@ -10,12 +10,19 @@
   const DAY = 24 * 60 * 60 * 1000;
   const TEN_MINUTES = 10 * 60 * 1000;
   const MIN_DAILY_TARGET = 1;
+  const UNIT_ORDER = [1, 3, 4, 6];
+  const UNIT_NAMES = {
+    1: "Brands",
+    3: "Competition",
+    4: "Innovation",
+    6: "Globalization",
+  };
   const navRoutes = new Set(["home", "library", "favorites", "review", "stats"]);
 
   const data = window.LEXICON || [];
   const audioManifest = window.WORD_AUDIO || { words: {}, examples: {} };
   const wordKnowledge = globalThis.WORD_KNOWLEDGE || { families: [], contrasts: [] };
-  const MAX_DAILY_TARGET = data.length || 151;
+  const MAX_DAILY_TARGET = data.length || 245;
   const byWord = new Map(data.map((item) => [item.word, item]));
   const byId = new Map(data.map((item) => [item.id, item]));
   const familiesByWord = new Map();
@@ -918,13 +925,31 @@
     return true;
   }
 
+  function entryUnits(entry) {
+    return Array.isArray(entry.units) && entry.units.length ? entry.units : [entry.unit];
+  }
+
+  function entryUnitsLabel(entry) {
+    return entryUnits(entry)
+      .map((unit) => `Unit ${unit} ${UNIT_NAMES[unit] || ""}`.trim())
+      .join(" / ");
+  }
+
+  function entryUnitsTagsMarkup(entry) {
+    return entryUnits(entry)
+      .map(
+        (unit, index) =>
+          `<span class="${index === 0 ? "tag tag-accent" : "tag"}">Unit ${unit} · ${escapeHTML(UNIT_NAMES[unit] || "")}</span>`,
+      )
+      .join("");
+  }
+
   function unitRows() {
-    const names = { 1: "Unit 1 Brands", 3: "Unit 3 Competition", 6: "Unit 6 Globalization" };
-    return [1, 3, 6].map((unit) => {
-      const items = data.filter((item) => item.unit === unit);
+    return UNIT_ORDER.map((unit) => {
+      const items = data.filter((item) => entryUnits(item).includes(unit));
       const mastered = items.filter((item) => wordState(item.word).status === "mastered").length;
       const started = items.filter((item) => wordState(item.word).status !== "new").length;
-      return { unit, name: names[unit], mastered, started, total: items.length };
+      return { unit, name: `Unit ${unit} ${UNIT_NAMES[unit]}`, mastered, started, total: items.length };
     });
   }
 
@@ -994,13 +1019,17 @@
     document.querySelector("#side-progress-bar").style.width = `${progress}%`;
     document.querySelector("#side-progress-note").textContent =
       current.mastered === current.total
-        ? "151 个核心词全部掌握。"
+        ? `${current.total} 个核心词全部掌握。`
         : `${progress}% 已掌握，${current.learning} 个正在学习。`;
     document.querySelector("#nav-total-count").textContent = String(current.total);
     document.querySelector("#nav-due-count").textContent = String(current.due);
     const favoriteCount = document.querySelector("#nav-favorite-count");
     if (favoriteCount) {
       favoriteCount.textContent = String(Array.isArray(state.favorites) ? state.favorites.length : 0);
+    }
+    const confirmCopy = document.querySelector("#confirm-copy");
+    if (confirmCopy) {
+      confirmCopy.textContent = `这会删除本浏览器中保存的 ${current.total} 词学习状态、复习历史和收藏夹。`;
     }
 
     document.querySelectorAll("[data-nav]").forEach((link) => {
@@ -1067,12 +1096,12 @@
         <section class="card progress-card" aria-labelledby="progress-title">
           <div class="card-head">
             <div>
-              <h2 id="progress-title">151 词进度</h2>
-              <p>每一格对应一个考试词，蓝色越深，记忆越稳。</p>
+              <h2 id="progress-title">${current.total} 词进度</h2>
+              <p>每一格对应一个核心词，蓝色越深，记忆越稳。</p>
             </div>
             <div class="progress-count"><strong>${current.mastered}</strong><span>/ ${current.total}</span></div>
           </div>
-          <div class="word-map" aria-label="151 个词的学习状态">
+          <div class="word-map" aria-label="${current.total} 个词的学习状态">
             ${data
               .map((item) => {
                 const itemState = wordState(item.word);
@@ -1132,7 +1161,7 @@
       <div class="lower-grid">
         <section class="card compact-card" aria-labelledby="unit-progress-title">
           <div class="section-title-row">
-            <h2 id="unit-progress-title">三个单元</h2>
+            <h2 id="unit-progress-title">${unitRows().length} 个单元</h2>
             <a class="text-link" href="#library">查看词库</a>
           </div>
           <div class="unit-rows">
@@ -1221,7 +1250,7 @@
         </div>
         <article class="card flashcard">
           <div class="flashcard-meta">
-            <span class="tag tag-accent">Unit ${entry.unit} · ${escapeHTML(entry.unitName)}</span>
+            ${entryUnitsTagsMarkup(entry)}
             <span class="tag">${entry.reading === "A" ? "短篇" : "长篇"}</span>
             <span class="tag">${entry.group}</span>
             ${repeatCount ? `<span class="tag tag-accent">本轮复记 ${repeatCount}</span>` : ""}
@@ -1327,7 +1356,7 @@
         item.senses.join(" ").includes(search) ||
         item.translation.includes(search) ||
         knowledgeSearchText(item).includes(search);
-      const matchesUnit = ui.unit === "all" || item.unit === Number(ui.unit);
+      const matchesUnit = ui.unit === "all" || entryUnits(item).includes(Number(ui.unit));
       const matchesReading = ui.reading === "all" || item.reading === ui.reading;
       const matchesStatus =
         ui.filter === "all" ||
@@ -1356,7 +1385,7 @@
                     <span class="word-library-subline">${phoneticsMarkup(item, { compact: true })}<span>${escapeHTML(item.pos)}</span></span>
                   </span>
                   <span class="word-senses">${escapeHTML(item.senses.join("；"))}</span>
-                  <span class="word-meta">Unit ${item.unit} · ${entryReadingLabel(item)} · ${item.group}</span>
+                  <span class="word-meta">${escapeHTML(entryUnitsLabel(item))} · ${entryReadingLabel(item)} · ${item.group}</span>
                   ${statusPill(itemState.status)}
                 </button>
                 ${audioButtonMarkup(item)}
@@ -1399,7 +1428,7 @@
       <section class="page-head">
         <div class="page-head-copy">
           <h1>全词库</h1>
-          <p class="page-subtitle">覆盖 Unit 1、Unit 3、Unit 6 的全部 AWL 与 Off-list 核心词。</p>
+          <p class="page-subtitle">覆盖 Unit 1、3、4、6；Unit 4 含教材词表、搭配、词根练习和视听说词汇。</p>
         </div>
         <button class="button button-secondary" data-action="random-word">随机一张</button>
       </section>
@@ -1414,6 +1443,7 @@
           <option value="all" ${ui.unit === "all" ? "selected" : ""}>全部单元</option>
           <option value="1" ${ui.unit === "1" ? "selected" : ""}>Unit 1 Brands</option>
           <option value="3" ${ui.unit === "3" ? "selected" : ""}>Unit 3 Competition</option>
+          <option value="4" ${ui.unit === "4" ? "selected" : ""}>Unit 4 Innovation</option>
           <option value="6" ${ui.unit === "6" ? "selected" : ""}>Unit 6 Globalization</option>
         </select>
         <select class="select-control" id="reading-filter" aria-label="按阅读类型筛选">
@@ -1477,7 +1507,7 @@
                       <button class="review-word" data-open-word="${escapeHTML(item.id)}">
                         <strong>${escapeHTML(item.word)}</strong>
                         ${phoneticsMarkup(item, { compact: true })}
-                        <span>Unit ${item.unit} · ${item.group}</span>
+                        <span>${escapeHTML(entryUnitsLabel(item))} · ${item.group}</span>
                       </button>
                       <span class="word-senses">${escapeHTML(item.senses.join("；"))}</span>
                       <span class="review-time">${statusLabel(wordState(item.word).status)} · ${dueLabel(item)}</span>
@@ -1540,7 +1570,7 @@
                         <div class="word-note-row">
                           <button class="word-note" data-open-word="${escapeHTML(item.id)}">
                             <span class="word-note-copy"><strong>${escapeHTML(item.word)}</strong><span>${escapeHTML(item.senses[0])}</span></span>
-                            <span class="muted small">Unit ${item.unit}</span>
+                            <span class="muted small">${escapeHTML(entryUnitsLabel(item))}</span>
                           </button>
                           ${audioButtonMarkup(item)}
                         </div>
@@ -1576,7 +1606,7 @@
       <div class="stats-grid">
         <section class="card stats-panel" aria-labelledby="stats-progress-title">
           <div class="card-head">
-            <div><h2 id="stats-progress-title">词格覆盖</h2><p>151 个词逐一对应</p></div>
+            <div><h2 id="stats-progress-title">词格覆盖</h2><p>${data.length} 个词逐一对应</p></div>
             <div class="progress-count"><strong>${current.mastered}</strong><span>/ ${current.total}</span></div>
           </div>
           <div class="word-map">
@@ -1700,7 +1730,7 @@
       <div class="detail-layout">
         <article class="card detail-main">
           <div class="flashcard-meta">
-            <span class="tag tag-accent">Unit ${entry.unit} · ${escapeHTML(entry.unitName)}</span>
+            ${entryUnitsTagsMarkup(entry)}
             <span class="tag">${entryReadingLabel(entry)}</span>
             <span class="tag">${entry.group}</span>
           </div>
@@ -2184,8 +2214,17 @@
   });
 
   const uniqueCount = new Set(data.map((item) => item.word)).size;
-  console.assert(data.length === 151, `词库应为 151 项，实际 ${data.length}`);
-  console.assert(uniqueCount === 151, `词库应无重复，实际唯一项 ${uniqueCount}`);
+  const knowledgeWords = new Set(
+    wordKnowledge.families.flatMap((group) => group.terms.map((item) => item.word)),
+  );
+  const missingKnowledge = data.filter((item) => !knowledgeWords.has(item.word)).map((item) => item.word);
+  console.assert(data.length === 245, `词库应为 245 项，实际 ${data.length}`);
+  console.assert(uniqueCount === 245, `词库应无重复，实际唯一项 ${uniqueCount}`);
+  console.assert(missingKnowledge.length === 0, `缺少词族内容：${missingKnowledge.join("、")}`);
+  if (globalThis.UNIT4_INNOVATION) {
+    const unit4Count = data.filter((item) => entryUnits(item).includes(4)).length;
+    console.assert(unit4Count === 99, `Unit 4 应有 99 个词条及复现词，实际 ${unit4Count}`);
+  }
 
   if (!runLocalBackupBridge() && !consumeIncomingBackupBridge()) {
     render();
