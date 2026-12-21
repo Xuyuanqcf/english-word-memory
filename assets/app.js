@@ -22,7 +22,7 @@
   const data = window.LEXICON || [];
   const audioManifest = window.WORD_AUDIO || { words: {}, examples: {} };
   const wordKnowledge = globalThis.WORD_KNOWLEDGE || { families: [], contrasts: [] };
-  const MAX_DAILY_TARGET = data.length || 245;
+  const MAX_DAILY_TARGET = data.length || 180;
   const byWord = new Map(data.map((item) => [item.word, item]));
   const byId = new Map(data.map((item) => [item.id, item]));
   const familiesByWord = new Map();
@@ -1428,7 +1428,7 @@
       <section class="page-head">
         <div class="page-head-copy">
           <h1>全词库</h1>
-          <p class="page-subtitle">覆盖 Unit 1、3、4、6；Unit 4 含教材词表、搭配、词根练习和视听说词汇。</p>
+          <p class="page-subtitle">覆盖 Unit 1、3、4、6；Unit 4 只含教材附录的 AWL 与 Offlist。</p>
         </div>
         <button class="button button-secondary" data-action="random-word">随机一张</button>
       </section>
@@ -2218,12 +2218,12 @@
     wordKnowledge.families.flatMap((group) => group.terms.map((item) => item.word)),
   );
   const missingKnowledge = data.filter((item) => !knowledgeWords.has(item.word)).map((item) => item.word);
-  console.assert(data.length === 245, `词库应为 245 项，实际 ${data.length}`);
-  console.assert(uniqueCount === 245, `词库应无重复，实际唯一项 ${uniqueCount}`);
+  console.assert(data.length === 180, `词库应为 180 项，实际 ${data.length}`);
+  console.assert(uniqueCount === 180, `词库应无重复，实际唯一项 ${uniqueCount}`);
   console.assert(missingKnowledge.length === 0, `缺少词族内容：${missingKnowledge.join("、")}`);
   if (globalThis.UNIT4_INNOVATION) {
     const unit4Count = data.filter((item) => entryUnits(item).includes(4)).length;
-    console.assert(unit4Count === 99, `Unit 4 应有 99 个词条及复现词，实际 ${unit4Count}`);
+    console.assert(unit4Count === 29, `Unit 4 应有 29 个 AWL 与 Offlist，实际 ${unit4Count}`);
   }
 
   if (!runLocalBackupBridge() && !consumeIncomingBackupBridge()) {
