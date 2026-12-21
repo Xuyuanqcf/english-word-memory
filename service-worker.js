@@ -1,6 +1,6 @@
 self.importScripts("./data/audio-manifest.js");
 
-const CACHE_NAME = "english-word-memory-v31";
+const CACHE_NAME = "english-word-memory-v32";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -25,8 +25,17 @@ const AUDIO_ASSETS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
-  self.skipWaiting();
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(async (cache) => {
+      // 版本升级时必须绕过浏览器 HTTP 缓存，否则可能出现新词库搭配旧辨析文件的混合版本。
+      for (const url of APP_SHELL) {
+        const response = await fetch(new Request(url, { cache: "reload" }));
+        if (!response.ok) throw new Error(`预缓存失败：${url} (${response.status})`);
+        await cache.put(url, response);
+      }
+      await self.skipWaiting();
+    }),
+  );
 });
 
 self.addEventListener("activate", (event) => {
