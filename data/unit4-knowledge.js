@@ -20,6 +20,168 @@
   });
 
   globalThis.WORD_KNOWLEDGE.families.push(
+    family("u4-scope-acquire", "派生链", "acquire：取得、学会", "acquire 可指获得物品、知识或技能；acquisition 既表示获得，也可指收购或习得。", [
+      ["acquire", "v.", "获得；习得；购得"],
+      ["acquires", "v.", "获得（第三人称）"],
+      ["acquired", "adj. / v.", "后天获得的；已取得"],
+      ["acquisition", "n.", "获得；收购；习得"],
+    ]),
+    family("u4-scope-annual", "同根词族", "annus：年", "annual 是每年的；annually 是每年一次；anniversary 是周年纪念日。", [
+      ["year", "n.", "年"],
+      ["annual", "adj. / n.", "每年的；年刊"],
+      ["annually", "adv.", "每年；一年一次"],
+      ["anniversary", "n.", "周年纪念日"],
+    ]),
+    family("u4-scope-capable", "派生链", "capable / capability：有能力、才能", "-able 使其成为形容词；-ity 构成名词 capability；capabilities 常指综合能力或性能。", [
+      ["capable", "adj.", "有能力的；能胜任的"],
+      ["incapable", "adj.", "无能力的"],
+      ["capability", "n.", "能力；性能"],
+      ["capabilities", "n.", "能力；功能（复数）"],
+    ]),
+    family("u4-scope-capacity", "派生词与搭配", "capacity：容纳、生产或做事的能力", "capacity 可指容量、产能或能力；productions capacity 是生产能力，at full capacity 是满负荷。", [
+      ["capacity", "n.", "容量；产能；能力"],
+      ["capacities", "n.", "容量；能力（复数）"],
+      ["production capacity", "n.", "生产能力"],
+      ["at full capacity", "phr.", "满负荷；全力运转"],
+    ]),
+    family("u4-scope-commission", "派生链", "commission：委托、委员会、佣金", "作动词是正式委托某人做事；作名词可为受委托的委员会或按交易支付的佣金。", [
+      ["commission", "n. / v.", "委员会；佣金；正式委托"],
+      ["commissioned", "adj. / v.", "受委托的；正式委托了"],
+      ["commissioner", "n.", "委员；专员"],
+      ["European Commission", "n.", "欧盟委员会"],
+    ]),
+    family("u4-scope-convert", "派生链", "convert / conversion：转过来、转换", "convert 是动词“转换”；conversion 是过程或结果；convertible 是可转换的。", [
+      ["convert", "v. / n.", "转换；皈依者"],
+      ["converted", "adj.", "已转换的；改建的"],
+      ["conversion", "n.", "转化；转变；改造"],
+      ["convertible", "adj.", "可转换的"],
+    ]),
+    family("u4-scope-formula", "派生链", "formula：公式、方案、配方", "formula 的复数可为 formulas 或 formulae；商业语境可指一套成功做法。", [
+      ["form", "n. / v.", "形式；形成"],
+      ["formula", "n.", "公式；方案；配方"],
+      ["formulas / formulae", "n.", "公式（复数）"],
+      ["successful formula", "n.", "成功方案"],
+    ]),
+    family("u4-scope-infrastructure", "构词链", "infra-：下面、基础", "infrastructure 指社会运行所需的基础设施；infrastructural 是其形容词。", [
+      ["infrastructure", "n.", "基础设施；基础建设"],
+      ["infrastructures", "n.", "基础设施（复数）"],
+      ["infrastructural", "adj.", "基础设施的"],
+      ["recharging infrastructure", "n.", "充电基础设施"],
+    ]),
+    family("u4-scope-initiative", "派生链", "initiate / initiative：发起、主动性", "initiative 是倡议或新方案，也可表示主动采取行动的品质；take the initiative 是主动带头。", [
+      ["initiate", "v.", "发起；开始"],
+      ["initiative", "n.", "倡议；新方案；主动性"],
+      ["initiatives", "n.", "倡议；举措（复数）"],
+      ["take the initiative", "phr.", "主动带头"],
+    ]),
+    family("u4-scope-intervene", "派生链", "intervene / intervention：来到中间、介入", "intervene 是动词“干预”；intervention 是介入行为；intervene in 是介入某事。", [
+      ["intervene", "v.", "干预；介入"],
+      ["intervention", "n.", "干预；介入"],
+      ["government intervention", "n.", "政府干预"],
+      ["interventionist", "n. / adj.", "干预主义者；主张干预的"],
+    ]),
+    family("u4-scope-ministry", "派生链", "minister / ministry：部门、职务", "minister 可指部长；ministry 是政府部门或部长职务；ministerial 是部长级的。", [
+      ["minister", "n.", "部长；大臣"],
+      ["ministry", "n.", "政府部门；部"],
+      ["ministries", "n.", "各部（复数）"],
+      ["ministerial", "adj.", "部长的；部长级的"],
+    ]),
+    family("u4-scope-subsidy", "派生链", "subsidy / subsidize：补贴、资助", "subsidy 是名词“补贴”；subsidize 是动词“给补贴”；subsidized 是获得补贴的。", [
+      ["subsidy", "n.", "补贴；补助金"],
+      ["subsidies", "n.", "补贴（复数）"],
+      ["subsidize", "v.", "补贴；资助"],
+      ["subsidized", "adj.", "受补贴的"],
+    ]),
+    family("u4-scope-transfer", "同根词族", "ferre：带着、搬运", "transfer 是转交、迁移或换乘；transmit 是传送信号；transport 是运输；translate 是转换语言。", [
+      ["transfer", "v. / n.", "转移；转让；换乘"],
+      ["transferred", "v.", "转移（过去式）"],
+      ["technology transfer", "n.", "技术转让"],
+      ["transfer knowledge", "phr.", "转移知识"],
+    ]),
+    family("u4-scope-aircraft", "复合词", "air + craft：航空器", "aircraft 单复数同形；aircraft manufacturing 是飞机制造，commercial aircraft 是商用飞机。", [
+      ["aircraft", "n.", "飞机；航空器"],
+      ["aircraft manufacturing", "n.", "飞机制造"],
+      ["commercial aircraft", "n.", "商用飞机"],
+      ["spacecraft", "n.", "航天器"],
+    ]),
+    family("u4-scope-automotive", "同根词族", "auto：自己，movere：移动", "automotive 是汽车工业的；automobile 是汽车；automate 是使自动化，但现代意义已经分化。", [
+      ["auto", "n.", "汽车（美式简称）"],
+      ["automobile", "n.", "汽车"],
+      ["automotive", "adj.", "汽车的；汽车工业的"],
+      ["automotive industry", "n.", "汽车工业"],
+    ]),
+    family("u4-scope-concession", "派生链", "concede / concession：让步、让出权利", "concede 是动词“让步或承认”；concession 可指让步、特许权或优惠；concessionary 是优惠的。", [
+      ["concede", "v.", "让步；承认"],
+      ["concession", "n.", "让步；特许权"],
+      ["concessions", "n.", "让步；特许经营权"],
+      ["concessionary", "adj.", "优惠的；特许的"],
+    ]),
+    family("u4-scope-hybrid", "词形与搭配", "hybrid：两个来源混合而成", "hybrid 可指杂交品种、混合系统或混合动力汽车；electric hybrid 是混合动力车。", [
+      ["hybrid", "n. / adj.", "混合物；杂交品种；混合的"],
+      ["hybrids", "n.", "混合体（复数）"],
+      ["electric hybrid", "n.", "混合动力汽车"],
+      ["hybrid vehicle", "n.", "混合动力车辆"],
+    ]),
+    family("u4-scope-infant", "词形与搭配", "infant：婴儿；初创期的", "infant industry 是尚未成熟、需要扶持的新兴产业，不等于“婴儿产业”。", [
+      ["infant", "n. / adj.", "婴儿；初创的"],
+      ["infants", "n.", "婴儿（复数）"],
+      ["infant industry", "n.", "新兴产业"],
+      ["infant formula", "n.", "婴儿配方奶粉"],
+    ]),
+    family("u4-scope-inroads", "高频搭配", "inroads：进入并取得进展", "make inroads into 原指侵入，现代商业语境多表示“进入某市场并取得进展”。", [
+      ["inroad", "n.", "侵入；进展（常用复数）"],
+      ["inroads", "n.", "侵入；突破"],
+      ["make inroads into", "phr.", "进入并取得进展"],
+      ["made inroads into", "phr.", "已打入并取得进展"],
+    ]),
+    family("u4-scope-locomotive", "同根词族", "locus + movere：从一处移到另一处", "locomotive 是提供牵引力的机车；locomotion 是移动能力；locate 是确定位置。", [
+      ["locomotive", "n.", "机车；火车头"],
+      ["locomotives", "n.", "机车（复数）"],
+      ["locomotion", "n.", "移动；运动能力"],
+      ["locate", "v.", "定位；放置"],
+    ]),
+    family("u4-scope-massive", "派生链", "mass / massive：大块、巨大的", "massive 表示规模、数量或冲击巨大；massively 是副词；mass 指大量或质量。", [
+      ["mass", "n.", "大量；质量；群众"],
+      ["massive", "adj.", "巨大的；大量的"],
+      ["massively", "adv.", "巨大地；大规模地"],
+      ["massive investment", "n.", "巨额投资"],
+    ]),
+    family("u4-scope-plug", "派生链", "plug：插头、插上电源", "plug 作名词是插头，作动词是插入或接通；plug-in 可作名词或形容词，指插电式设备。", [
+      ["plug", "n. / v.", "插头；插入；接通"],
+      ["plug in", "phr.", "插上电源"],
+      ["plug-in", "n. / adj.", "插电式设备；插电式的"],
+      ["plugged", "adj.", "插着电的；堵塞的"],
+    ]),
+    family("u4-scope-renew", "派生链", "renew / renewable：重新补充、可再生", "renewable energy 是可从自然中持续补充的能源；renewal 是更新或恢复。", [
+      ["renew", "v.", "更新；恢复；续期"],
+      ["renewable", "adj.", "可再生的；可恢复的"],
+      ["renewal", "n.", "更新；恢复；续期"],
+      ["renewable sources", "n.", "可再生能源"],
+    ]),
+    family("u4-scope-retrieve", "派生链", "retrieve / retrieval：重新取回、检索", "retrieve 是动词“取回或检索”；retrieval 是名词；retriever 原指衔回猎物的犬。", [
+      ["retrieve", "v.", "取回；检索；挽回"],
+      ["retrieved", "v.", "取回；检索（过去式）"],
+      ["retrieving", "v.", "取回；检索（现在分词）"],
+      ["retrieval", "n.", "取回；检索"],
+    ]),
+    family("u4-scope-spark", "词形与搭配", "spark：火花、引发", "spark 原义是火花，作动词引申为“引发”；spark massive investment 是引发巨额投资。", [
+      ["spark", "n. / v.", "火花；引发"],
+      ["sparked", "v.", "引发了（过去式）"],
+      ["sparking", "v.", "引发（现在分词）"],
+      ["spark massive investment", "phr.", "引发巨额投资"],
+    ]),
+    family("u4-scope-tariff", "高频搭配", "tariff：关税、收费标准", "tariff 常指政府对进出口商品征收的税；tax 范围更广，duty 也常指关税或职责。", [
+      ["tariff", "n.", "关税；价目表"],
+      ["tariffs", "n.", "关税（复数）"],
+      ["impose a tariff", "phr.", "征收关税"],
+      ["tariff barrier", "n.", "关税壁垒"],
+    ]),
+    family("u4-scope-turbine", "词形与搭配", "turbine：由旋转产生或利用动力的机器", "turbine 可组成 wind turbine、gas turbine；turbulent 虽同源于扰动，却不表示涡轮机。", [
+      ["turbine", "n.", "涡轮机；汽轮机"],
+      ["turbines", "n.", "涡轮机（复数）"],
+      ["wind turbine", "n.", "风力涡轮机"],
+      ["gas turbine", "n.", "燃气轮机"],
+    ]),
     family("u4-scope-access", "派生链", "access / accessible / accessibility", "access 是进入或使用权；accessible 指可到达、可获得；accessibility 是宾语位置上的“可及性、无障碍性”。", [
       ["access", "n. / v.", "通道；使用权；访问"],
       ["accessible", "adj.", "可到达的；可获得的"],
@@ -200,6 +362,42 @@
   );
 
   globalThis.WORD_KNOWLEDGE.contrasts.push(
+    contrast("u4-scope-capacity", "capacity · capability · ability", "capacity 偏容量、产能或承受能力；capability 偏完成某类任务的能力；ability 最广，指做事的基本能力。", [
+      ["capacity", "n.", "容量；产能；能力", "production capacity；seating capacity"],
+      ["capability", "n.", "能力；性能", "research capabilities；the capability to innovate"],
+      ["ability", "n.", "能力", "the ability to solve problems"],
+      ["competence", "n.", "胜任能力；专业能力", "达到工作要求的知识和技能"],
+    ]),
+    contrast("u4-scope-transfer", "transfer · transport · transmit", "transfer 是所有权、位置或知识的转移；transport 是运输人和物；transmit 是发送信号、疾病或信息。", [
+      ["transfer", "v. / n.", "转移；转让", "technology transfer；transfer ownership"],
+      ["transport", "v. / n.", "运输；交通", "goods are transported by rail"],
+      ["transmit", "v.", "传送；传播", "transmit data or signals"],
+      ["translate", "v.", "翻译；转化", "把一种形式转换成另一种形式"],
+    ]),
+    contrast("u4-scope-tariff", "tariff · tax · duty · fee", "tariff 主要针对进出口商品；tax 是各种税的统称；duty 可指关税或职责；fee 是服务或专业费用。", [
+      ["tariff", "n.", "关税", "impose a tariff on imported cars"],
+      ["tax", "n.", "税", "income tax；sales tax"],
+      ["duty", "n.", "关税；职责", "customs duty；a duty to act"],
+      ["fee", "n.", "服务费；会费", "an entrance fee；a legal fee"],
+    ]),
+    contrast("u4-scope-subsidy", "subsidy · grant · allowance", "subsidy 通常是政府为降低价格、支持产业而给的补贴；grant 是为项目提供的资助金；allowance 是定期给的零用钱或限额。", [
+      ["subsidy", "n.", "补贴", "government subsidies for clean energy"],
+      ["grant", "n.", "拨款；资助金", "a research grant"],
+      ["allowance", "n.", "津贴；零用钱；限额", "a travel allowance；baggage allowance"],
+      ["aid", "n.", "援助", "financial aid；development aid"],
+    ]),
+    contrast("u4-scope-concession", "concession · compromise · concessionary", "concession 是让步或政府授予的特许权；compromise 是双方各退一步的妥协；concessionary 是形容词，表示优惠或特许的。", [
+      ["concession", "n.", "让步；特许权", "grant a concession to a company"],
+      ["compromise", "n. / v.", "妥协；折中", "reach a compromise"],
+      ["concessionary", "adj.", "优惠的；特许的", "a concessionary fare"],
+      ["compromising", "adj.", "有损声誉的；会危及的", "compromising evidence"],
+    ]),
+    contrast("u4-scope-retrieve", "retrieve · recover · regain", "retrieve 是去取回某物或检索数据；recover 是恢复健康、找回失物或经济复苏；regain 是重新获得失去的能力、地位或控制。", [
+      ["retrieve", "v.", "取回；检索；挽回", "retrieve information/a file"],
+      ["recover", "v.", "恢复；找回", "recover from illness；recover lost data"],
+      ["regain", "v.", "重新获得", "regain control/confidence"],
+      ["restore", "v.", "修复；恢复原状", "restore a building/system"],
+    ]),
     contrast("u4-scope-accessibility", "accessibility · access · inclusion", "accessibility 强调环境或信息能被有不同需要的人使用；access 是进入或使用权；inclusion 是让每个人真正参与其中。", [
       ["accessibility", "n.", "无障碍；可及性", "常描述产品、建筑、网站是否消除障碍"],
       ["access", "n. / v.", "通道；访问", "强调能否进入或取得"],
